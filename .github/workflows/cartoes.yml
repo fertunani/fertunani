@@ -1,0 +1,44 @@
+# Gera o cartão do perfil (output/perfil.svg) todo dia e grava no branch "output".
+# Ordem: primeiro a cobrinha (Platane/snk), depois scripts/perfil.py, que embute a cobrinha no cartão junto com
+# os números do dia (contando os repositórios privados).
+# Precisa do segredo ACCESS_TOKEN: token "classic" com repo e read:user (o token padrão da Action não lê os
+# repositórios privados).
+name: Cartão do perfil
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  cartao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cobrinha
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/cobrinha-escura.svg?color_snake=#ffffff&color_dots=#111418,#0b2a55,#0f4fa8,#1863dc,#007aff
+
+      - name: Cartão
+        env:
+          ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+        run: python3 scripts/perfil.py "${{ github.repository_owner }}" dist Gluckflussgames
+
+      - name: Grava no branch output
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+          keep_history: false
+          commit_message: Atualiza o cartão do perfil
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
